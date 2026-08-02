@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>选词填空 · 生活百态</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(145deg, #f7f9fc 0%, #eef1f5 100%);
+            padding: 1.5rem 1rem 2rem;
+        }
+
+        .card {
+            max-width: 960px;
+            width: 100%;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            border-radius: 2.5rem;
+            box-shadow: 0 25px 45px -12px rgba(0, 20, 30, 0.25),
+            inset 0 1px 2px rgba(255, 255, 255, 0.7);
+            padding: 1.8rem 2rem 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .word-bank-wrapper {
+            position: sticky;
+            top: 10px;
+            z-index: 100;
+            margin-bottom: 1.2rem;
+            padding: 0 0.2rem;
+        }
+
+        .word-bank {
+            background: rgba(233, 238, 244, 0.92);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            padding: 0.7rem 1.2rem;
+            border-radius: 60px;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 8px 25px -8px rgba(0, 20, 30, 0.15);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.4rem 0.7rem;
+            min-height: 3.6rem;
+        }
+
+        .draggable-word {
+            background: white;
+            padding: 0.25rem 1rem;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #1d3d59;
+            border: 1px solid #c7d8e9;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+            cursor: grab;
+            user-select: none;
+            transition: 0.1s;
+            display: inline-block;
+            touch-action: none;
+            -webkit-touch-callout: none;
+        }
+
+        .draggable-word:active {
+            cursor: grabbing;
+            opacity: 0.7;
+        }
+        .draggable-word.dragging { opacity: 0.3; }
+        .draggable-word.used {
+            opacity: 0.4;
+            pointer-events: none;
+            border-color: #b0c5d9;
+            background: #eef3f8;
+            text-decoration: line-through 1px #8aa3bb;
+        }
+        .word-bank-empty {
+            color: #607585;
+            font-style: italic;
+            font-size: 0.9rem;
+            padding: 0.2rem 0;
+        }
+
+        .header-area {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.4rem 0.8rem;
+            margin-bottom: 0.6rem;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+        }
+
+        h1 {
+            font-size: 1.7rem;
+            font-weight: 600;
+            color: #1e2b39;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .subhead {
+            font-size: 0.85rem;
+            color: #3b5a73;
+            background: rgba(0, 0, 0, 0.02);
+            padding: 0.15rem 1rem;
+            border-radius: 40px;
+            border: 1px solid rgba(0, 0, 0, 0.03);
+        }
+
+        .part-tabs {
+            display: flex;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+        }
+
+        .part-tab {
+            padding: 0.25rem 1rem;
+            border-radius: 40px;
+            border: 2px solid #c7d8e9;
+            background: transparent;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #3b5a73;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+        .part-tab:hover {
+            background: rgba(0, 0, 0, 0.03);
+        }
+
+        .part-tab.active {
+            border-color: #1e6b9e;
+            background: #1e6b9e;
+            color: white;
+        }
+
+        .part-tab .check-mark {
+            display: none;
+            margin-left: 4px;
+        }
+
+        .part-tab.active .check-mark {
+            display: inline;
+        }
+
+        .progress-area {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.2rem;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+        }
+
+        .stats {
+            background: rgba(0, 0, 0, 0.02);
+            padding: 0.15rem 1rem 0.15rem 1.2rem;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            color: #1f3345;
+            border: 1px solid rgba(0, 0, 0, 0.04);
+        }
+        .stats span { font-weight: 600; color: #0b1c2b; }
+
+        .progress-dots {
+            display: flex;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+        }
+        .dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 20px;
+            background: #d9e0e8;
+            transition: 0.2s;
+            border: 1px solid rgba(0, 0, 0, 0.02);
+        }
+        .dot.filled { background: #2b6c9e; }
+
+        .question-box {
+            background: white;
+            border-radius: 1.8rem;
+            padding: 1.5rem 1.8rem 1.2rem;
+            margin: 0.4rem 0 1.2rem;
+            box-shadow: 0 8px 20px -8px rgba(0, 20, 30, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        .part-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #1e3b54;
+            margin-bottom: 0.8rem;
+            padding-bottom: 0.4rem;
+            border-bottom: 2px solid #e9eef4;
+        }
+
+        .sentence {
+            font-size: 1.15rem;
+            line-height: 2.6rem;
+            color: #0b1f2e;
+            font-weight: 450;
+            letter-spacing: 0.01em;
+            word-break: break-word;
+            margin-bottom: 0.3rem;
+            padding: 0.2rem 0;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.03);
+        }
+
+        .sentence:last-child {
+            border-bottom: none;
+        }
+
+        .sentence .q-number {
+            display: inline-block;
+            font-weight: 600;
+            color: #1e3b54;
+            background: rgba(30, 59, 84, 0.06);
+            padding: 0 10px 0 6px;
+            border-radius: 20px;
+            margin-right: 4px;
+            font-size: 0.8rem;
+            min-width: 30px;
+            text-align: center;
+        }
+
+        .blank-dropzone {
+            display: inline-block;
+            min-width: 100px;
+            border-bottom: 3px dashed #2b6c9e;
+            margin: 0 3px;
+            padding: 0 6px;
+            background: rgba(43, 108, 158, 0.04);
+            border-radius: 4px 4px 0 0;
+            text-align: center;
+            color: #1d3d59;
+            font-weight: 500;
+            transition: 0.15s;
+            vertical-align: bottom;
+            min-height: 2.6rem;
+            line-height: 2.4rem;
+            position: relative;
+        }
+        .blank-dropzone.dropped {
+            border-bottom: 3px solid #2e7d5e;
+            background: rgba(46, 125, 94, 0.05);
+        }
+        .blank-dropzone .placeholder-text {
+            color: #9bb1c5;
+            font-weight: 400;
+            font-size: 0.85rem;
+        }
+        .blank-dropzone .dropped-word {
+            font-weight: 500;
+            color: #0b2c44;
+        }
+        .blank-dropzone.submitted-correct {
+            border-bottom-color: #2e7d5e;
+            background: rgba(46, 125, 94, 0.10);
+        }
+        .blank-dropzone.submitted-wrong {
+            border-bottom-color: #b13e3e;
+            background: rgba(177, 62, 62, 0.06);
+        }
+        .blank-dropzone .correct-answer-display {
+            font-size: 0.7rem;
+            color: #1f6a9e;
+            background: rgba(31, 106, 158, 0.10);
+            padding: 0 6px;
+            border-radius: 12px;
+            margin-left: 3px;
+            font-weight: 600;
+            display: inline-block;
+            line-height: 1.5rem;
+            vertical-align: middle;
+        }
+        .blank-dropzone .wrong-mark {
+            color: #b13e3e;
+            font-size: 0.75rem;
+            margin-left: 2px;
+        }
+        .blank-dropzone .correct-mark {
+            color: #2e7d5e;
+            font-size: 0.75rem;
+            margin-left: 2px;
+        }
+        .blank-dropzone.show-correct-hint {
+            border-bottom-color: #1f6a9e;
+            background: rgba(31, 106, 158, 0.06);
+        }
+        .blank-dropzone .correct-label {
+            font-size: 0.65rem;
+            color: #1f6a9e;
+            background: rgba(31, 106, 158, 0.08);
+            padding: 0 6px;
+            border-radius: 10px;
+            margin-left: 3px;
+            font-weight: 600;
+        }
+
+        .feedback-hint {
+            margin-top: 0.6rem;
+            font-size: 0.9rem;
+            padding: 0.4rem 1.2rem;
+            border-radius: 60px;
+            background: rgba(0, 0, 0, 0.02);
+            color: #2d465b;
+            border-left: 4px solid #b7ccdf;
+            min-height: 2.8rem;
+        }
+
+        .action-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.6rem;
+            margin-top: 0.2rem;
+        }
+        .btn-group {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn {
+            border: none;
+            background: white;
+            padding: 0.5rem 1.2rem;
+            border-radius: 60px;
+            font-weight: 500;
+            font-size: 0.85rem;
+            color: #1e3347;
+            border: 1px solid rgba(0, 0, 0, 0.04);
+            transition: 0.15s;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(2px);
+            touch-action: manipulation;
+        }
+        .btn-primary {
+            background: #1e3b54;
+            border-color: #1a3349;
+            color: white;
+            box-shadow: 0 6px 12px -6px rgba(22, 60, 90, 0.25);
+        }
+        .btn-primary:hover { background: #254f6e; transform: scale(0.97); }
+        .btn-primary:active { transform: scale(0.94); }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #b7cbdf;
+        }
+        .btn-outline:hover { background: rgba(0, 0, 0, 0.02); border-color: #8aa3bb; }
+        .btn-success {
+            background: #1e6b4c;
+            border-color: #1a5a3f;
+            color: white;
+        }
+        .btn-success:hover { background: #258a62; }
+        .btn:disabled {
+            opacity: 0.5;
+            pointer-events: none;
+            filter: grayscale(0.2);
+        }
+
+        .footer-note {
+            margin-top: 1.2rem;
+            text-align: center;
+            font-size: 0.75rem;
+            color: #607585;
+            border-top: 1px solid rgba(0, 0, 0, 0.03);
+            padding-top: 0.8rem;
+        }
+
+        .draggable-word,
+        .blank-dropzone {
+            touch-action: none;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        @media (max-width: 600px) {
+            .card { padding: 1rem 1rem 1.5rem; }
+            .sentence { font-size: 1.05rem; line-height: 2.4rem; }
+            .blank-dropzone { min-width: 70px; padding: 0 4px; min-height: 2.2rem; line-height: 2rem; }
+            .blank-dropzone .correct-answer-display { font-size: 0.6rem; }
+            .word-bank { padding: 0.5rem 0.8rem; gap: 0.3rem 0.5rem; }
+            .draggable-word { padding: 0.2rem 0.8rem; font-size: 0.8rem; }
+            h1 { font-size: 1.4rem; }
+            .header-area { flex-direction: column; align-items: stretch; }
+            .part-tabs { justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+<div class="card" id="app">
+    <div class="header-area">
+        <div class="header-left">
+            <h1>🏠 生活百态</h1>
+            <span class="subhead">共22题</span>
+        </div>
+        <div class="part-tabs" id="partTabs">
+            <button class="part-tab active" data-part="0">第一部分 <span class="check-mark">✓</span></button>
+            <button class="part-tab" data-part="1">第二部分 <span class="check-mark">✓</span></button>
+            <button class="part-tab" data-part="2">第三部分 <span class="check-mark">✓</span></button>
+        </div>
+    </div>
+
+    <div class="word-bank-wrapper">
+        <div class="word-bank" id="wordBank"></div>
+    </div>
+
+    <div class="progress-area">
+        <div class="stats">
+            📝 <span id="filledCountDisplay">0</span> / <span id="totalQDisplay">8</span> 已填
+            &nbsp;·&nbsp; ✅ <span id="correctCountDisplay">0</span>
+        </div>
+        <div class="progress-dots" id="progressDots"></div>
+    </div>
+
+    <div class="question-box" id="questionBox">
+        <div id="sentencesContainer"></div>
+        <div class="feedback-hint" id="feedbackHint">
+            💡 拖拽词语到空格 · 完成当前部分全部题目后点击「提交答案」
+        </div>
+    </div>
+
+    <div class="action-bar">
+        <div class="btn-group">
+            <button class="btn btn-primary" id="submitBtn">📤 提交答案</button>
+            <button class="btn btn-success" id="showCorrectBtn" disabled>✅ 显示正确答案</button>
+            <button class="btn btn-outline" id="resetBtn">⟲ 重置</button>
+        </div>
+    </div>
+    <div class="footer-note">⚡ 拖拽词语到空格 · 点击已填词可移除 · 切换部分查看不同题目</div>
+</div>
+
+<script>
+    // ============================================================
+    // 题库 - 生活百态 (全部22题，分3部分)
+    // 第一部分：8题，第二部分：7题，第三部分：7题
+    // ============================================================
+    const PART_DATA = [
+        // 第一部分 (1-8)
+        {
+            label: "第一部分",
+            words: ["老实", "无忧无虑", "任凭", "尽职", "闭息凝视", "不拉倒", "变化多端", "倔强"],
+            questions: [
+                { sentence: "这个孩子性格____ ，从来不会撒谎骗人。", answer: "老实" },
+                { sentence: "童年时代是最____ 的时光，没有任何烦恼。", answer: "无忧无虑" },
+                { sentence: "____ 他怎么说，我都不会改变自己的决定。", answer: "任凭" },
+                { sentence: "王老师是一位非常____ 的好老师，对待工作一丝不苟。", answer: "尽职" },
+                { sentence: "小猫____ 地盯着洞口，等待着老鼠的出现。", answer: "闭息凝视" },
+                { sentence: "他做事有一股____ 的韧劲，不达目的决不罢休。", answer: "不拉倒" },
+                { sentence: "天空中的云彩____ ，时而像山，时而像海。", answer: "变化多端" },
+                { sentence: "他虽然脾气____ ，但心地非常善良。", answer: "倔强" }
+            ]
+        },
+        // 第二部分 (9-15)
+        {
+            label: "第二部分",
+            words: ["善待", "勇猛", "兜兜风", "横七竖八", "伤痕", "昂首阔步", "逐渐"],
+            questions: [
+                { sentence: "我们应该学会____ 身边的每一个人，用爱心去温暖他们。", answer: "善待" },
+                { sentence: "这位将军作战____ ，在战场上屡立战功。", answer: "勇猛" },
+                { sentence: "周末天气很好，他决定开车出去____ 。", answer: "兜兜风" },
+                { sentence: "屋子里____ 地堆满了各种杂物，连走路的地方都没有了。", answer: "横七竖八" },
+                { sentence: "他的手臂上布满了____ ，那是他早年打工时留下的印记。", answer: "伤痕" },
+                { sentence: "比赛结束后，冠军____ 地走上领奖台，接受全场的掌声。", answer: "昂首阔步" },
+                { sentence: "经过医生的精心治疗，他的病情____ 好转了。", answer: "逐渐" }
+            ]
+        },
+        // 第三部分 (16-22)
+        {
+            label: "第三部分",
+            words: ["遭了殃", "摔跤", "生气勃勃", "矛盾", "猖狂", "威风", "机械化"],
+            questions: [
+                { sentence: "台风过境，路边的树木____ ，被吹倒了一大片。", answer: "遭了殃" },
+                { sentence: "他骑自行车时不小心____ ，膝盖擦破了一层皮。", answer: "摔跤" },
+                { sentence: "春天来了，万物复苏，到处一片____ 的景象。", answer: "生气勃勃" },
+                { sentence: "他的内心十分____ ，既想帮助朋友，又怕惹上麻烦。", answer: "矛盾" },
+                { sentence: "害虫在农田里____ 地繁殖，严重危害了农作物的生长。", answer: "猖狂" },
+                { sentence: "将军骑在战马上，显得十分____ ，令敌军望而生畏。", answer: "威风" },
+                { sentence: "随着科技的发展，农业生产已经逐步实现了____ 。", answer: "机械化" }
+            ]
+        }
+    ];
+
+    (function() {
+        "use strict";
+
+        let currentPart = 0;
+        let currentQuestions = [];
+        let slotWords = [];
+        let slotCorrect = [];
+        let isSubmitted = false;
+        let isShowingCorrect = false;
+
+        let partSubmitted = [false, false, false];
+        let partCorrectCount = [0, 0, 0];
+        let partTotalCount = [8, 7, 7];
+
+        const wordBankEl = document.getElementById('wordBank');
+        const sentencesContainer = document.getElementById('sentencesContainer');
+        const feedbackHint = document.getElementById('feedbackHint');
+        const filledCountDisplay = document.getElementById('filledCountDisplay');
+        const totalQDisplay = document.getElementById('totalQDisplay');
+        const correctCountDisplay = document.getElementById('correctCountDisplay');
+        const progressDots = document.getElementById('progressDots');
+        const submitBtn = document.getElementById('submitBtn');
+        const showCorrectBtn = document.getElementById('showCorrectBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const partTabs = document.getElementById('partTabs');
+
+        let availableWords = [];
+
+        function shuffleArray(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function loadPart(partIndex) {
+            currentPart = partIndex;
+            const partData = PART_DATA[partIndex];
+
+            if (!currentQuestions.length || currentQuestions[0] !== partData.questions[0]) {
+                currentQuestions = partData.questions.map(q => ({ ...q }));
+                currentQuestions = shuffleArray(currentQuestions);
+                const total = currentQuestions.length;
+                slotWords = new Array(total).fill(null);
+                slotCorrect = new Array(total).fill(false);
+                availableWords = partData.words.map(w => w);
+                availableWords = shuffleArray(availableWords);
+                isSubmitted = false;
+                isShowingCorrect = false;
+                showCorrectBtn.disabled = true;
+            } else {
+                const total = currentQuestions.length;
+                if (slotWords.length !== total) {
+                    slotWords = new Array(total).fill(null);
+                    slotCorrect = new Array(total).fill(false);
+                }
+                const allAnswers = currentQuestions.map(q => q.answer);
+                const usedWords = slotWords.filter(w => w !== null);
+                const remainingWords = allAnswers.filter(w => !usedWords.includes(w));
+                availableWords = shuffleArray(remainingWords);
+                isSubmitted = partSubmitted[partIndex];
+                if (isSubmitted) {
+                    showCorrectBtn.disabled = false;
+                    for (let i = 0; i < currentQuestions.length; i++) {
+                        slotCorrect[i] = (slotWords[i] === currentQuestions[i].answer);
+                    }
+                } else {
+                    showCorrectBtn.disabled = true;
+                    slotCorrect.fill(false);
+                }
+                isShowingCorrect = false;
+            }
+
+            updatePartTabs();
+            render();
+        }
+
+        function updatePartTabs() {
+            const tabs = partTabs.querySelectorAll('.part-tab');
+            tabs.forEach((tab, index) => {
+                tab.classList.toggle('active', index === currentPart);
+                const checkMark = tab.querySelector('.check-mark');
+                if (partSubmitted[index]) {
+                    checkMark.style.display = 'inline';
+                    checkMark.textContent = partCorrectCount[index] === partTotalCount[index] ? ' ✅' : ' ⚠️';
+                } else {
+                    checkMark.style.display = 'none';
+                }
+            });
+        }
+
+        function render() {
+            renderWordBank();
+            renderSentences();
+            updateStatsAndDots();
+
+            const allFilled = slotWords.every(w => w !== null);
+            submitBtn.disabled = !allFilled || isSubmitted;
+            showCorrectBtn.disabled = !isSubmitted || isShowingCorrect;
+
+            if (isSubmitted) {
+                const correctCount = slotCorrect.filter(v => v === true).length;
+                partCorrectCount[currentPart] = correctCount;
+                if (!isShowingCorrect) {
+                    feedbackHint.innerHTML = `📊 已提交！正确 ${correctCount} / ${currentQuestions.length}。点击「显示正确答案」查看。`;
+                } else {
+                    feedbackHint.innerHTML = `🔍 已显示正确答案。你的答案保留在左侧，正确 ${correctCount} / ${currentQuestions.length}`;
+                }
+            } else {
+                const filled = slotWords.filter(w => w !== null).length;
+                feedbackHint.innerHTML = `✏️ 已填 ${filled} / ${currentQuestions.length}，全部填完后点击「提交答案」`;
+            }
+        }
+
+        function renderWordBank() {
+            wordBankEl.innerHTML = '';
+            if (availableWords.length === 0) {
+                const empty = document.createElement('span');
+                empty.className = 'word-bank-empty';
+                empty.textContent = '所有词语已用完';
+                wordBankEl.appendChild(empty);
+                return;
+            }
+            availableWords.forEach(word => {
+                const span = document.createElement('span');
+                span.className = 'draggable-word';
+                span.textContent = word;
+                span.draggable = true;
+                span.dataset.word = word;
+                span.addEventListener('dragstart', handleDragStart);
+                span.addEventListener('dragend', handleDragEnd);
+                span.addEventListener('touchstart', handleTouchStart, { passive: true });
+                span.addEventListener('touchmove', handleTouchMove, { passive: false });
+                span.addEventListener('touchend', handleTouchEnd, { passive: true });
+                wordBankEl.appendChild(span);
+            });
+        }
+
+        let touchDragData = null;
+
+        function handleTouchStart(e) {
+            const el = e.currentTarget;
+            const word = el.dataset.word;
+            if (!word) return;
+            const touch = e.touches[0];
+            touchDragData = { word, el, startX: touch.clientX, startY: touch.clientY, isDragging: false };
+        }
+
+        function handleTouchMove(e) {
+            if (!touchDragData) return;
+            const touch = e.touches[0];
+            const dx = touch.clientX - touchDragData.startX;
+            const dy = touch.clientY - touchDragData.startY;
+            if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
+                touchDragData.isDragging = true;
+                touchDragData.el.classList.add('dragging');
+                e.preventDefault();
+            }
+        }
+
+        function handleTouchEnd(e) {
+            if (!touchDragData) return;
+            if (touchDragData.isDragging) {
+                const touch = e.changedTouches[0];
+                const dropTarget = document.elementFromPoint(touch.clientX, touch.clientY);
+                if (dropTarget) {
+                    const dropZone = dropTarget.closest('.blank-dropzone');
+                    if (dropZone && !isSubmitted) {
+                        const slotIndex = parseInt(dropZone.dataset.slotIndex, 10);
+                        if (!isNaN(slotIndex) && slotWords[slotIndex] === null) {
+                            const word = touchDragData.word;
+                            const wordIndex = availableWords.indexOf(word);
+                            if (wordIndex !== -1) {
+                                availableWords.splice(wordIndex, 1);
+                                slotWords[slotIndex] = word;
+                                if (isSubmitted) {
+                                    isSubmitted = false;
+                                    isShowingCorrect = false;
+                                    slotCorrect.fill(false);
+                                    showCorrectBtn.disabled = true;
+                                    partSubmitted[currentPart] = false;
+                                }
+                                render();
+                            }
+                        }
+                    }
+                }
+                touchDragData.el.classList.remove('dragging');
+            }
+            touchDragData = null;
+        }
+
+        let draggedWord = null;
+
+        function handleDragStart(e) {
+            draggedWord = e.target.dataset.word;
+            e.target.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', draggedWord);
+        }
+
+        function handleDragEnd(e) { e.target.classList.remove('dragging'); }
+
+        function handleDragOver(e) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }
+
+        function handleDragEnter(e) { e.preventDefault(); this.style.background = 'rgba(43, 108, 158, 0.08)'; }
+
+        function handleDragLeave(e) { this.style.background = ''; }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            this.style.background = '';
+            const slotIndex = parseInt(this.dataset.slotIndex, 10);
+            if (isNaN(slotIndex) || isSubmitted) return;
+            if (slotWords[slotIndex] !== null) {
+                feedbackHint.innerHTML = '⚠️ 该空位已有词语，点击它可移除再拖入。';
+                return;
+            }
+            const word = e.dataTransfer.getData('text/plain');
+            if (!word) return;
+            const wordIndex = availableWords.indexOf(word);
+            if (wordIndex === -1) { feedbackHint.innerHTML = '⛔ 这个词已被使用。'; return; }
+            availableWords.splice(wordIndex, 1);
+            slotWords[slotIndex] = word;
+            if (isSubmitted) {
+                isSubmitted = false;
+                isShowingCorrect = false;
+                slotCorrect.fill(false);
+                showCorrectBtn.disabled = true;
+                partSubmitted[currentPart] = false;
+            }
+            render();
+        }
+
+        function renderSentences() {
+            let html = '';
+            const partLabel = PART_DATA[currentPart].label;
+            html += `<div class="part-title">📌 ${partLabel}</div>`;
+
+            for (let i = 0; i < currentQuestions.length; i++) {
+                const q = currentQuestions[i];
+                const parts = q.sentence.split('____');
+                let sentenceHtml = `<span class="q-number">${i + 1 + (currentPart === 0 ? 0 : currentPart === 1 ? 8 : 15)}.</span>`;
+
+                for (let j = 0; j < parts.length; j++) {
+                    sentenceHtml += escapeHtml(parts[j]);
+                    if (j < parts.length - 1) {
+                        const userWord = slotWords[i];
+                        const correctAnswer = q.answer;
+                        const isCorrect = slotCorrect[i];
+                        const isWrong = slotCorrect[i] === false && userWord !== null;
+
+                        let dropClass = 'blank-dropzone';
+                        if (userWord !== null) dropClass += ' dropped';
+                        if (isSubmitted) {
+                            if (isCorrect) dropClass += ' submitted-correct';
+                            else if (isWrong) dropClass += ' submitted-wrong';
+                        }
+                        if (isShowingCorrect) dropClass += ' show-correct-hint';
+
+                        sentenceHtml += `<span class="${dropClass}" data-slot-index="${i}">`;
+
+                        if (userWord) {
+                            sentenceHtml += `<span class="dropped-word">${escapeHtml(userWord)}</span>`;
+                            if (isSubmitted) {
+                                if (isCorrect) sentenceHtml += `<span class="correct-mark">✅</span>`;
+                                else if (isWrong) sentenceHtml += `<span class="wrong-mark">❌</span>`;
+                            }
+                            if (isShowingCorrect && userWord !== correctAnswer) {
+                                sentenceHtml += ` <span class="correct-answer-display">→ ${escapeHtml(correctAnswer)}</span>`;
+                            } else if (isShowingCorrect && userWord === correctAnswer) {
+                                sentenceHtml += ` <span class="correct-label">✓</span>`;
+                            }
+                        } else {
+                            sentenceHtml += `<span class="placeholder-text">______</span>`;
+                            if (isShowingCorrect) {
+                                sentenceHtml += ` <span class="correct-answer-display">→ ${escapeHtml(correctAnswer)}</span>`;
+                            }
+                        }
+                        sentenceHtml += `</span>`;
+                    }
+                }
+                html += `<div class="sentence">${sentenceHtml}</div>`;
+            }
+            sentencesContainer.innerHTML = html;
+
+            document.querySelectorAll('.blank-dropzone').forEach(el => {
+                if (!isSubmitted) {
+                    el.addEventListener('dragover', handleDragOver);
+                    el.addEventListener('dragenter', handleDragEnter);
+                    el.addEventListener('dragleave', handleDragLeave);
+                    el.addEventListener('drop', handleDrop);
+                    el.addEventListener('click', function(e) {
+                        const idx = parseInt(this.dataset.slotIndex, 10);
+                        if (isNaN(idx)) return;
+                        const word = slotWords[idx];
+                        if (word !== null) {
+                            slotWords[idx] = null;
+                            availableWords.push(word);
+                            availableWords = shuffleArray(availableWords);
+                            render();
+                        }
+                    });
+                }
+            });
+        }
+
+        function handleSubmit() {
+            const allFilled = slotWords.every(w => w !== null);
+            if (!allFilled) { feedbackHint.innerHTML = '⚠️ 还有空位未填，请完成全部拖拽。'; return; }
+            if (isSubmitted) return;
+            for (let i = 0; i < currentQuestions.length; i++) {
+                slotCorrect[i] = (slotWords[i] === currentQuestions[i].answer);
+            }
+            isSubmitted = true;
+            isShowingCorrect = false;
+            partSubmitted[currentPart] = true;
+            const correctCount = slotCorrect.filter(v => v === true).length;
+            partCorrectCount[currentPart] = correctCount;
+            showCorrectBtn.disabled = false;
+            updatePartTabs();
+            render();
+        }
+
+        function handleShowCorrect() {
+            if (!isSubmitted || isShowingCorrect) return;
+            isShowingCorrect = true;
+            showCorrectBtn.disabled = true;
+            render();
+        }
+
+        function handleReset() {
+            const partData = PART_DATA[currentPart];
+            currentQuestions = partData.questions.map(q => ({ ...q }));
+            currentQuestions = shuffleArray(currentQuestions);
+            const total = currentQuestions.length;
+            slotWords = new Array(total).fill(null);
+            slotCorrect = new Array(total).fill(false);
+            availableWords = partData.words.map(w => w);
+            availableWords = shuffleArray(availableWords);
+            isSubmitted = false;
+            isShowingCorrect = false;
+            partSubmitted[currentPart] = false;
+            partCorrectCount[currentPart] = 0;
+            showCorrectBtn.disabled = true;
+            updatePartTabs();
+            render();
+            feedbackHint.innerHTML = '🔄 已重置当前部分！';
+        }
+
+        function updateStatsAndDots() {
+            const filled = slotWords.filter(w => w !== null).length;
+            filledCountDisplay.textContent = filled;
+            totalQDisplay.textContent = currentQuestions.length;
+
+            let correct = 0;
+            if (isSubmitted) {
+                for (let i = 0; i < currentQuestions.length; i++) { if (slotCorrect[i]) correct++; }
+            }
+            correctCountDisplay.textContent = correct;
+
+            let dotsHtml = '';
+            for (let i = 0; i < currentQuestions.length; i++) {
+                let cls = 'dot';
+                if (slotWords[i] !== null) cls += ' filled';
+                dotsHtml += `<span class="${cls}"></span>`;
+            }
+            progressDots.innerHTML = dotsHtml;
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text).replace(/[&<>"]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                if (m === '"') return '&quot;';
+                return m;
+            });
+        }
+
+        function switchPart(partIndex) {
+            if (partIndex === currentPart) return;
+            partSubmitted[currentPart] = isSubmitted;
+            if (isSubmitted) {
+                const correctCount = slotCorrect.filter(v => v === true).length;
+                partCorrectCount[currentPart] = correctCount;
+            }
+            currentPart = partIndex;
+            loadPart(partIndex);
+            updatePartTabs();
+        }
+
+        function init() {
+            partTabs.querySelectorAll('.part-tab').forEach((tab, index) => {
+                tab.addEventListener('click', function() {
+                    switchPart(index);
+                });
+            });
+            loadPart(0);
+        }
+
+        submitBtn.addEventListener('click', handleSubmit);
+        showCorrectBtn.addEventListener('click', handleShowCorrect);
+        resetBtn.addEventListener('click', handleReset);
+
+        init();
+    })();
+</script>
+</body>
+</html>
